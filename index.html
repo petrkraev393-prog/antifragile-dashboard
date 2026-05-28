@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Модельный портфель — Antifragile</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{--bg:#0b1220;--card:#141d2e;--card2:#1b2740;--line:#26324d;--txt:#e8edf6;--muted:#8a98b5;
+    --accent:#f59e0b;--green:#34d399;--red:#f87171;--blue:#60a5fa}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:24px;line-height:1.45}
+  .wrap{max-width:1180px;margin:0 auto}
+  .demo{background:rgba(245,158,11,.12);border:1px solid var(--accent);color:#fcd34d;border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:18px}
+  header{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+  h1{font-size:24px;font-weight:700} h1 span{color:var(--accent)}
+  .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .tabs{display:flex;gap:8px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+  .tabs button{background:none;border:none;color:var(--muted);font-size:14px;padding:11px 16px;cursor:pointer;
+    border-bottom:2px solid transparent;transition:all .2s}
+  .tabs button:hover{color:var(--txt)}
+  .tabs button.active{color:var(--accent);border-bottom-color:var(--accent)}
+  .grid{display:grid;gap:16px}
+  .kpis{grid-template-columns:repeat(4,1fr)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;transition:transform .18s,border-color .18s}
+  .card:hover{transform:translateY(-3px);border-color:#3a4a6b}
+  .kpis .card:hover{border-color:var(--accent)}
+  .card .lbl{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  .card .val{font-size:25px;font-weight:700;margin-top:6px}
+  .card .val.sm{font-size:20px}
+  .pos{color:var(--green)} .neg{color:var(--red)}
+  .tag{display:inline-block;font-size:10px;color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+  .two{grid-template-columns:1fr 1fr;margin-top:16px}
+  .three{grid-template-columns:1.4fr 1fr;margin-top:16px}
+  .card h3{font-size:14px;font-weight:600;margin-bottom:14px}
+  .card h3 .cnt{color:var(--muted);font-weight:400}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:500;font-size:11px;text-transform:uppercase;position:sticky;top:0;background:var(--card)}
+  tbody tr{transition:background .15s} tbody tr:hover{background:var(--card2)}
+  .bar{height:6px;background:var(--card2);border-radius:4px;overflow:hidden;min-width:60px}
+  .bar>span{display:block;height:100%;background:var(--accent);width:0;transition:width .9s ease}
+  .legend{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:14px;font-size:13px}
+  .legend div{display:flex;align-items:center;gap:7px;color:var(--muted);transition:color .15s}
+  .legend div:hover{color:var(--txt)}
+  .dot{width:11px;height:11px;border-radius:3px;display:inline-block}
+  .donutBox{position:relative;height:300px}
+  canvas{max-height:300px}
+  .muted{color:var(--muted)}
+  .page{display:none;animation:fade .35s ease}
+  .page.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .filters button{background:var(--card2);border:1px solid var(--line);color:var(--muted);border-radius:20px;padding:5px 13px;font-size:12px;cursor:pointer;transition:all .15s}
+  .filters button:hover{color:var(--txt)}
+  .filters button.active{background:var(--accent);color:#1a1206;border-color:var(--accent);font-weight:600}
+  .badge{font-size:11px;padding:2px 8px;border-radius:20px}
+  .badge.open{background:rgba(52,211,153,.15);color:var(--green)}
+  .badge.closed{background:rgba(138,152,181,.15);color:var(--muted)}
+  .tblwrap{max-height:460px;overflow:auto}
+  .scards{grid-template-columns:repeat(3,1fr);margin-bottom:16px}
+  @media(max-width:860px){.kpis,.scards{grid-template-columns:repeat(2,1fr)}.two,.three{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="demo" id="banner"></div>
+
+  <header>
+    <div>
+      <h1>Модельный портфель <span>Antifragile</span></h1>
+      <div class="sub">Публичный портфель · данные на 28.05.2026</div>
+    </div>
+    <div style="text-align:right">
+      <div class="sub">Стоимость портфеля</div>
+      <div style="font-size:30px;font-weight:800" id="hdrTotal"></div>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="active" data-tab="overview">Обзор</button>
+    <button data-tab="trades">История сделок</button>
+    <button data-tab="divs">Дивиденды и купоны</button>
+    <button data-tab="contrib">Пополнения</button>
+  </div>
+
+  <!-- ОБЗОР -->
+  <section class="page active" id="overview">
+    <div class="grid kpis" id="kpis"></div>
+    <div class="grid three">
+      <div class="card">
+        <h3>Доходность портфеля vs Индекс МосБиржи полной доходности (с 2024), %</h3>
+        <canvas id="lineChart"></canvas>
+      </div>
+      <div class="card">
+        <h3>Распределение по классам активов</h3>
+        <div class="donutBox"><canvas id="donut"></canvas></div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+    <div class="grid two">
+      <div class="card"><h3>Акции</h3><table id="stocksTbl"><thead><tr><th>Эмитент</th><th>Стоимость</th><th>Доля</th><th>Вес</th></tr></thead><tbody></tbody></table></div>
+      <div class="card"><h3>Облигации</h3><table id="bondsTbl"><thead><tr><th>Выпуск</th><th>Стоимость</th><th>Доля</th><th>Вес</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="grid two">
+      <div class="card"><h3>Прочие активы</h3><table id="otherTbl"><thead><tr><th>Актив</th><th>Стоимость</th><th>Доля</th><th>Вес</th></tr></thead><tbody></tbody></table></div>
+      <div class="card"><h3>Доходность по периодам <span class="tag">метод Модиф. Дитца</span></h3>
+        <table id="periodsTbl"><thead><tr><th>Период</th><th>Портфель</th><th>Индекс п.д.</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ИСТОРИЯ СДЕЛОК -->
+  <section class="page" id="trades">
+    <div class="filters" id="tradeFilters"></div>
+    <div class="card"><h3>Открытые позиции <span class="cnt" id="openCnt"></span></h3><div class="tblwrap">
+      <table id="openTbl"><thead><tr><th>Класс</th><th>Актив</th><th>Вход</th><th>Цена покупки</th><th>Объём</th><th>Результат</th></tr></thead><tbody></tbody></table>
+    </div></div>
+    <div class="card" style="margin-top:16px"><h3>Закрытые сделки <span class="cnt" id="closedCnt"></span></h3><div class="tblwrap">
+      <table id="closedTbl"><thead><tr><th>Класс</th><th>Актив</th><th>Вход</th><th>Выход</th><th>Цена покупки</th><th>Объём</th><th>Результат</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </section>
+
+  <!-- ДИВИДЕНДЫ И КУПОНЫ -->
+  <section class="page" id="divs">
+    <div class="grid scards" id="divCards"></div>
+    <div class="grid two">
+      <div class="card"><h3>Дивиденды по акциям</h3><div class="tblwrap">
+        <table id="divTbl"><thead><tr><th>Дата</th><th>Эмитент</th><th>Год</th><th>Сумма</th></tr></thead><tbody></tbody></table></div></div>
+      <div class="card"><h3>Купоны по облигациям</h3><div class="tblwrap">
+        <table id="cpnTbl"><thead><tr><th>Дата</th><th>Выпуск</th><th>Год</th><th>Сумма</th></tr></thead><tbody></tbody></table></div></div>
+    </div>
+  </section>
+
+  <!-- ПОПОЛНЕНИЯ -->
+  <section class="page" id="contrib">
+    <div class="grid scards" id="contribCards"></div>
+    <div class="card"><h3>Пополнения и выводы средств</h3><div class="tblwrap">
+      <table id="contribTbl"><thead><tr><th>Дата</th><th>Операция</th><th>Сумма</th></tr></thead><tbody></tbody></table>
+    </div></div>
+  </section>
+
+  <p class="muted" style="font-size:12px;margin-top:18px">Прототип интерфейса. © Antifragile</p>
+</div>
+
+<script>
+const DATA = {"banner": "Котировки и индекс полной доходности (MCFTR) — Московская биржа, обновлено 28.05.2026. Состав и стоимость — из журнала движений. Доходность за 2024 и 2025 — как в исходном учёте; с 2026 — расчёт по уточнённой методике (с учётом пополнений). Сравнение — с индексом МосБиржи полной доходности.", "total": 5656453, "classes": [["Акции", 2001227, "#60a5fa"], ["Облигации", 1152614, "#34d399"], ["Фонды (LQDT)", 1513157, "#f59e0b"], ["Золото", 989410, "#a78bfa"], ["Свободные ДС", 45, "#64748b"]], "stocks": [["Сбербанк", 280252], ["Транснефть ап", 243690], ["Россети Лен-п", 222921], ["Роснефть", 218313], ["СПБ Биржа", 216838], ["Т-Технологии", 206203], ["РУСАЛ", 179213], ["МосБиржа", 152171], ["ИКС 5 (X5)", 150334], ["АЛРОСА", 81460], ["Позитив", 49830]], "bonds": [["Россия-2028-З-7т", 250691], ["НОВАТЭК1Р3", 223776], ["Газпнф5P1R", 217590], ["НорНик1P14", 197446], ["МЕТАЛИН028", 193582], ["ГазКЗ-27Д2", 68558], ["ГазКЗ-27Е", 970]], "other": [["Фонд ликвидности LQDT", 1513157], ["Золото (GLDRUB_TOM)", 989410]], "kpi": {"value": 5656453, "profit2024": 863778, "ytd2026": 0.0308, "y2025": 0.2492, "since2024": 0.3409, "vsindex": 0.3401}, "periods": [["2026 (с начала года)", 0.0308, -0.0338], ["2025 год", 0.2492, 0.0294], ["2024 год", 0.0413, 0.0063], ["С 01.01.2024", 0.3409, 0.0008]], "line": {"labels": ["03.01.24", "10.01.24", "17.01.24", "24.01.24", "31.01.24", "07.02.24", "14.02.24", "21.02.24", "29.02.24", "07.03.24", "15.03.24", "22.03.24", "29.03.24", "05.04.24", "12.04.24", "19.04.24", "26.04.24", "03.05.24", "13.05.24", "20.05.24", "27.05.24", "03.06.24", "10.06.24", "18.06.24", "25.06.24", "02.07.24", "09.07.24", "16.07.24", "23.07.24", "30.07.24", "06.08.24", "13.08.24", "20.08.24", "27.08.24", "03.09.24", "10.09.24", "17.09.24", "24.09.24", "01.10.24", "08.10.24", "15.10.24", "22.10.24", "29.10.24", "05.11.24", "12.11.24", "19.11.24", "26.11.24", "03.12.24", "10.12.24", "17.12.24", "24.12.24", "30.12.24", "10.01.25", "17.01.25", "24.01.25", "31.01.25", "07.02.25", "14.02.25", "21.02.25", "28.02.25", "07.03.25", "14.03.25", "21.03.25", "28.03.25", "04.04.25", "11.04.25", "18.04.25", "25.04.25", "05.05.25", "13.05.25", "20.05.25", "27.05.25", "03.06.25", "10.06.25", "18.06.25", "25.06.25", "02.07.25", "09.07.25", "16.07.25", "23.07.25", "30.07.25", "06.08.25", "13.08.25", "20.08.25", "27.08.25", "03.09.25", "10.09.25", "17.09.25", "24.09.25", "01.10.25", "08.10.25", "15.10.25", "22.10.25", "29.10.25", "05.11.25", "12.11.25", "19.11.25", "26.11.25", "03.12.25", "10.12.25", "17.12.25", "24.12.25", "05.01.26", "13.01.26", "20.01.26", "27.01.26", "03.02.26", "10.02.26", "17.02.26", "25.02.26", "04.03.26", "11.03.26", "18.03.26", "25.03.26", "01.04.26", "08.04.26", "15.04.26", "22.04.26", "29.04.26", "07.05.26", "14.05.26", "21.05.26", "27.05.26"], "index": [0.0, 1.5, 2.4, 1.7, 3.3, 4.7, 4.7, 0.9, 4.7, 6.6, 6.1, 5.2, 7.3, 9.3, 11.3, 11.7, 11.1, 10.8, 12.4, 12.8, 7.5, 2.5, 3.9, 2.1, 2.0, 5.5, 0.6, -1.1, 2.6, -0.2, -4.1, -2.2, -6.2, -7.5, -14.4, -9.4, -5.9, -2.5, -4.4, -4.8, -4.1, -5.7, -11.0, -10.5, -5.7, -10.0, -15.6, -13.0, -13.6, -17.0, -6.1, 0.6, -1.0, 3.3, 3.4, 3.4, 4.0, 11.7, 15.1, 12.2, 11.0, 12.0, 11.9, 6.1, -2.4, -0.8, 0.7, 5.6, -3.6, 3.4, -0.5, -3.6, 1.5, -2.3, 0.2, 0.1, 1.0, -3.1, 0.5, 5.4, 1.1, 2.6, 10.3, 9.1, 8.0, 6.4, 8.1, 4.4, 1.1, -1.6, -4.5, -4.9, -0.8, -5.7, -4.8, -5.2, -1.1, -0.3, -0.9, 1.7, 3.2, 1.8, 3.2, 2.7, 4.2, 5.9, 6.1, 3.4, 5.3, 6.4, 7.0, 8.6, 9.3, 8.1, 5.6, 5.3, 4.5, 5.3, 0.8, 0.7, 2.5, 2.8, 0.1], "portfolio": [0.0, 0.1, 0.2, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.7, 0.8, 0.9, 1.0, 1.1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.7, 1.8, 1.9, 2.0, 2.1, 2.1, 2.2, 2.3, 2.4, 2.5, 2.5, 2.6, 2.7, 2.8, 2.9, 2.9, 3.0, 3.1, 3.2, 3.3, 3.3, 3.4, 3.5, 3.6, 3.7, 3.7, 3.8, 3.9, 4.0, 4.1, 4.1, 4.9, 5.4, 5.9, 6.4, 6.9, 7.4, 7.9, 8.4, 8.9, 9.4, 9.9, 10.4, 10.9, 11.4, 11.9, 12.4, 13.1, 13.7, 14.2, 14.7, 15.2, 15.6, 16.2, 16.7, 17.2, 17.7, 18.2, 18.7, 19.2, 19.7, 20.2, 20.7, 21.2, 21.7, 22.2, 22.7, 23.2, 23.7, 24.2, 24.7, 25.2, 25.7, 26.2, 26.7, 27.2, 27.7, 28.2, 28.7, 29.2, 29.7, 30.2, 30.5, 30.7, 30.8, 31.0, 31.2, 31.4, 31.6, 31.8, 32.0, 32.2, 32.4, 32.6, 32.8, 33.0, 33.1, 33.3, 33.5, 33.7, 33.9, 34.1]}, "contrib": [{"date": "20.02.2024", "type": "Пополнение", "sum": 100000}, {"date": "25.03.2024", "type": "Пополнение", "sum": 100000}, {"date": "23.04.2024", "type": "Пополнение", "sum": 100000}, {"date": "22.05.2024", "type": "Пополнение", "sum": 100000}, {"date": "19.06.2024", "type": "Пополнение", "sum": 500000}, {"date": "31.07.2024", "type": "Пополнение", "sum": 100000}, {"date": "30.08.2024", "type": "Пополнение", "sum": 50000}, {"date": "30.09.2024", "type": "Пополнение", "sum": 50000}, {"date": "30.10.2024", "type": "Пополнение", "sum": 50000}, {"date": "03.12.2024", "type": "Пополнение", "sum": 50000}, {"date": "29.01.2025", "type": "Пополнение", "sum": 50000}, {"date": "28.02.2025", "type": "Пополнение", "sum": 50000}, {"date": "19.03.2025", "type": "Пополнение", "sum": 50000}, {"date": "29.04.2025", "type": "Пополнение", "sum": 50000}, {"date": "26.05.2025", "type": "Пополнение", "sum": 200000}, {"date": "26.06.2025", "type": "Пополнение", "sum": 200000}, {"date": "29.07.2025", "type": "Пополнение", "sum": 50000}, {"date": "27.08.2025", "type": "Пополнение", "sum": 50000}, {"date": "30.09.2025", "type": "Пополнение", "sum": 50000}, {"date": "30.10.2025", "type": "Пополнение", "sum": 50000}, {"date": "27.11.2025", "type": "Пополнение", "sum": 50000}, {"date": "30.12.2025", "type": "Пополнение", "sum": 50000}, {"date": "30.01.2026", "type": "Пополнение", "sum": 50000}, {"date": "27.02.2026", "type": "Пополнение", "sum": 50000}, {"date": "31.03.2026", "type": "Пополнение", "sum": 50000}, {"date": "30.04.2026", "type": "Пополнение", "sum": 50000}, {"date": "27.05.2026", "type": "Пополнение", "sum": 50000}], "trades": [{"cls": "Акции РФ", "asset": "Positive", "din": "22.04.2022", "dout": "05.07.2022", "price": 882.4, "vol": 2.0, "res": -0.012, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Газпром", "din": "27.04.2022", "dout": "21.06.2022", "price": 232.81, "vol": 5.0, "res": 0.3027, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Яндекс", "din": "10.08.2022", "dout": "19.09.2022", "price": 1675.1, "vol": 3.3, "res": 0.3383, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Магнит", "din": "24.02.2022", "dout": "19.09.2022", "price": 2550.5, "vol": 1.4, "res": 1.1696, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Алроса", "din": "26.07.2022", "dout": "21.09.2022", "price": 63.22, "vol": 2.6, "res": 0.0966, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "TMOS", "din": "24.02.2022", "dout": "22.09.2022", "price": 3.51, "vol": 8.0, "res": 0.1157, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Магнит", "din": "24.02.2022", "dout": "22.09.2022", "price": 2550.5, "vol": 1.4, "res": 0.9659, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Новатэк", "din": "28.03.2022", "dout": "22.09.2022", "price": 1409.8, "vol": 2.5, "res": -0.28, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Новатэк", "din": "16.08.2022", "dout": "19.10.2022", "price": 1086.8, "vol": 1.0, "res": -0.0909, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Татнефть ЗАП", "din": "24.02.2022", "dout": "22.09.2022", "price": 289.5, "vol": 3.4, "res": 0.3282, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Татнефть ЗАП", "din": "24.02.2022", "dout": "29.09.2022", "price": 289.5, "vol": 3.4, "res": 0.1793, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Роснефть", "din": "31.05.2022", "dout": "29.09.2022", "price": 404.0, "vol": 2.0, "res": -0.3692, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Новатэк", "din": "28.03.2022", "dout": "19.10.2022", "price": 1318.0, "vol": 2.5, "res": -0.2504, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Тинькофф", "din": "04.10.2022", "dout": "21.10.2022", "price": 2634.0, "vol": 2.6, "res": -0.068, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "ГМК НорНикель", "din": "04.10.2022", "dout": "03.11.2022", "price": 12920.0, "vol": 2.0, "res": 0.0322, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Роснефть", "din": "04.10.2022", "dout": "18.11.2022", "price": 283.15, "vol": 2.14, "res": 0.1801, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Распадская", "din": "24.02.2022", "dout": "22.11.2022", "price": 252.0, "vol": 2.0, "res": -0.0738, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Распадская", "din": "24.05.2022", "dout": "22.11.2022", "price": 329.05, "vol": 4.0, "res": -0.2907, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "ГК САМОЛЕТ", "din": "12.12.2022", "dout": "21.12.2022", "price": 2436.0, "vol": 3.0, "res": -0.0119, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Новатэк", "din": "20.12.2022", "dout": "26.01.2023", "price": 1038.0, "vol": 3.0, "res": -0.0218, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Яндекс", "din": "30.06.2022", "dout": "22.02.2023", "price": 1675.1, "vol": 3.3, "res": 0.179, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "ГМК НорНикель", "din": "02.09.2022", "dout": "06.03.2023", "price": 16744.0, "vol": 2.5, "res": -0.1327, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Полюс Золото", "din": "24.03.2022", "dout": "20.03.2023", "price": 12757.0, "vol": 2.8, "res": -0.2519, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "TMOS", "din": "20.12.2022", "dout": "06.04.2023", "price": 4.02, "vol": 5.0, "res": 0.1965, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Роснефть", "din": "31.05.2022", "dout": "06.04.2023", "price": 404.0, "vol": 2.0, "res": -0.0282, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Роснефть", "din": "07.02.2023", "dout": "06.04.2023", "price": 347.6, "vol": 2.0, "res": 0.1295, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Роснефть", "din": "06.03.2023", "dout": "06.04.2023", "price": 363.15, "vol": 4.0, "res": 0.0811, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Русал", "din": "28.03.2022", "dout": "06.04.2023", "price": 66.21, "vol": 3.5, "res": -0.3764, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Полюс Золото", "din": "19.09.2022", "dout": "06.04.2023", "price": 8025.0, "vol": 2.0, "res": 0.2065, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Магнит", "din": "13.01.2023", "dout": "06.04.2023", "price": 4629.0, "vol": 2.4, "res": -0.0123, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Магнит", "din": "26.01.2023", "dout": "06.04.2023", "price": 4618.0, "vol": 3.0, "res": -0.01, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "АФК Система", "din": "07.11.2022", "dout": "06.04.2023", "price": 12.75, "vol": 3.0, "res": 0.1529, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "АФК Система", "din": "21.12.2022", "dout": "06.04.2023", "price": 12.21, "vol": 1.5, "res": 0.2039, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "ФосАгро", "din": "12.10.2022", "dout": "06.04.2023", "price": 5822.0, "vol": 4.4, "res": 0.2547, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "ФосАгро", "din": "17.11.2022", "dout": "06.04.2023", "price": 6464.0, "vol": 2.0, "res": 0.1301, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "ФосАгро", "din": "21.12.2022", "dout": "06.04.2023", "price": 6180.0, "vol": 1.5, "res": 0.182, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "ГМК НорНикель", "din": "30.03.2022", "dout": "03.05.2023", "price": 20692.0, "vol": 3.5, "res": -0.2933, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "OZON", "din": "22.02.2023", "dout": "03.05.2023", "price": 1616.0, "vol": 4.0, "res": 0.0316, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "ГК САМОЛЕТ", "din": "12.01.2023", "dout": "03.05.2023", "price": 2529.2, "vol": 4.0, "res": 0.0151, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Полюс Золото", "din": "04.10.2022", "dout": "12.05.2023", "price": 5623.0, "vol": 2.6, "res": 0.8462, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "VK", "din": "17.05.2023", "dout": "29.05.2023", "price": 510.2, "vol": 3.0, "res": 0.1007, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Яндекс", "din": "29.05.2023", "dout": "08.06.2023", "price": 2314.0, "vol": 6.0, "res": 0.0755, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Новатэк", "din": "16.05.2023", "dout": "16.06.2023", "price": 1300.0, "vol": 2.5, "res": 0.0603, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "FixPrice", "din": "17.11.2022", "dout": "27.06.2023", "price": 352.2, "vol": 2.4, "res": 0.0557, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Полиметалл", "din": "29.05.2023", "dout": "28.06.2023", "price": 626.2, "vol": 6.0, "res": -0.1498, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Новатэк", "din": "16.05.2023", "dout": "15.08.2023", "price": 1300.0, "vol": 2.5, "res": 0.2478, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Совкомфлот", "din": "07.07.2023", "dout": "29.08.2023", "price": 87.76, "vol": 5.0, "res": 0.293, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Мечел ап", "din": "15.06.2023", "dout": "30.08.2023", "price": 189.75, "vol": 5.0, "res": 0.2292, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Сбербанк", "din": "20.03.2023", "dout": "21.09.2023", "price": 199.35, "vol": 5.0, "res": 0.2541, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Сбербанк", "din": "12.05.2023", "dout": "21.09.2023", "price": 229.01, "vol": 5.0, "res": 0.0917, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "ДВМП", "din": "14.09.2023", "dout": "23.10.2023", "price": 102.2, "vol": 3.0, "res": -0.0564, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Полиметалл", "din": "02.10.2023", "dout": "23.11.2023", "price": 517.0, "vol": 3.0, "res": -0.0089, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Банк Санкт-Петербург", "din": "07.11.2023", "dout": "14.12.2023", "price": 258.0, "vol": 3.5, "res": -0.2148, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Яндекс", "din": "17.07.2023", "dout": "14.12.2023", "price": 2558.4, "vol": 5.0, "res": -0.132, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "ВУШ", "din": "07.08.2023", "dout": "20.03.2024", "price": 236.33, "vol": 5.0, "res": 0.3892, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "HHRU", "din": "06.07.2023", "dout": "26.03.2024", "price": 2137.0, "vol": 3.0, "res": 0.8694, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Селигдар", "din": "14.09.2023", "dout": "29.03.2024", "price": 71.08, "vol": 3.0, "res": 0.0356, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "ВСМПО-АВИСМА", "din": "05.01.2024", "dout": "29.03.2024", "price": 36360.0, "vol": 5.0, "res": 0.0094, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Акрон", "din": "18.08.2022", "dout": "14.06.2024", "price": 17222.0, "vol": 1.7, "res": -0.0765, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Акрон", "din": "14.09.2023", "dout": "14.06.2024", "price": 18700.0, "vol": 2.5, "res": -0.1495, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Globaltrans", "din": "30.01.2024", "dout": "27.06.2024", "price": 682.0, "vol": 5.0, "res": -0.0235, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Globaltrans", "din": "21.02.2024", "dout": "27.06.2024", "price": 667.05, "vol": 1.2, "res": -0.0016, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "ДВМП", "din": "25.03.2024", "dout": "27.06.2024", "price": 93.39, "vol": 3.5, "res": -0.2547, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "VK", "din": "22.05.2024", "dout": "16.09.2024", "price": 610.0, "vol": 5.0, "res": -0.418, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "OZON", "din": "27.06.2024", "dout": "25.09.2024", "price": 4243.0, "vol": 1.3, "res": -0.2114, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "АФК Система", "din": "02.04.2024", "dout": "25.09.2024", "price": 24.24, "vol": 1.75, "res": -0.3269, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "ТМК", "din": "27.06.2024", "dout": "25.09.2024", "price": 198.8, "vol": 1.8, "res": -0.4046, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Аэрофлот", "din": "23.04.2024", "dout": "20.02.2025", "price": 50.41, "vol": 5.0, "res": 0.5402, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Татнефть", "din": "30.05.2023", "dout": "26.02.2025", "price": 446.9, "vol": 5.0, "res": 0.6876, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Татнефть", "din": "16.09.2024", "dout": "26.02.2025", "price": 616.6, "vol": 2.0, "res": 0.2232, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "АФК Система", "din": "02.04.2024", "dout": "03.03.2025", "price": 24.24, "vol": 1.75, "res": -0.2987, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "ТМК", "din": "27.06.2024", "dout": "03.03.2025", "price": 198.8, "vol": 1.8, "res": -0.3672, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Совкомфлот", "din": "04.03.2025", "dout": "07.03.2025", "price": 105.06, "vol": 5.0, "res": -0.0948, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "ИВА", "din": "14.01.2025", "dout": "27.03.2025", "price": 217.0, "vol": 3.0, "res": -0.1604, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Яндекс", "din": "16.09.2024", "dout": "06.03.2026", "price": 4087.0, "vol": 3.0, "res": 0.1113, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "OZON", "din": "27.06.2024", "dout": "02.04.2026", "price": 4243.0, "vol": 1.3, "res": 0.0409, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Positive", "din": "01.07.2025", "dout": "02.04.2026", "price": 1276.0, "vol": 3.0, "res": -0.1339, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Россети Ленэнерго", "din": "18.06.2025", "dout": "14.04.2026", "price": 227.8, "vol": 3.0, "res": 0.4772, "status": "Закрыта"}, {"cls": "Акции РФ", "asset": "Транснефть ап", "din": "31.08.2023", "dout": "", "price": 1290.0, "vol": 5.0, "res": 0.0837, "status": "Открыта"}, {"cls": "Акции РФ", "asset": "Роснефть", "din": "02.10.2023", "dout": "", "price": 542.15, "vol": 5.0, "res": -0.2474, "status": "Открыта"}, {"cls": "Акции РФ", "asset": "Positive", "din": "21.02.2024", "dout": "", "price": 2221.0, "vol": 3.8, "res": -0.5561, "status": "Открыта"}, {"cls": "Акции РФ", "asset": "Тинькофф", "din": "25.03.2024", "dout": "", "price": 302.2, "vol": 3.5, "res": 0.0126, "status": "Открыта"}, {"cls": "Акции РФ", "asset": "Роснефть", "din": "26.03.2024", "dout": "", "price": 556.7, "vol": 1.75, "res": -0.2671, "status": "Открыта"}, {"cls": "Акции РФ", "asset": "Пятерочка", "din": "01.04.2024", "dout": "", "price": 2874.5, "vol": 3.3, "res": -0.1679, "status": "Открыта"}, {"cls": "Акции РФ", "asset": "Тинькофф", "din": "01.04.2024", "dout": "", "price": 321.3, "vol": 3.0, "res": -0.0476, "status": "Открыта"}, {"cls": "Акции РФ", "asset": "Транснефть ап", "din": "16.09.2024", "dout": "", "price": 1390.0, "vol": 2.0, "res": 0.0058, "status": "Открыта"}, {"cls": "Акции РФ", "asset": "Алроса", "din": "10.02.2025", "dout": "", "price": 57.13, "vol": 4.0, "res": -0.5221, "status": "Открыта"}, {"cls": "Акции РФ", "asset": "Русал", "din": "13.03.2025", "dout": "", "price": 42.17, "vol": 5.0, "res": -0.115, "status": "Открыта"}, {"cls": "Акции РФ", "asset": "Сбербанк", "din": "04.04.2025", "dout": "", "price": 284.8, "vol": 3.2, "res": 0.1341, "status": "Открыта"}, {"cls": "Акции РФ", "asset": "Сбербанк", "din": "07.04.2025", "dout": "", "price": 284.4, "vol": 2.5, "res": 0.1357, "status": "Открыта"}, {"cls": "Акции РФ", "asset": "Пятерочка", "din": "10.04.2025", "dout": "", "price": 3240.5, "vol": 2.0, "res": -0.2618, "status": "Открыта"}, {"cls": "Акции РФ", "asset": "Мосбиржа", "din": "18.07.2025", "dout": "", "price": 172.46, "vol": 3.0, "res": -0.0085, "status": "Открыта"}, {"cls": "Акции РФ", "asset": "Россети Ленэнерго", "din": "08.10.2025", "dout": "", "price": 270.2, "vol": 3.0, "res": 0.3879, "status": "Открыта"}, {"cls": "Акции РФ", "asset": "Роснефть", "din": "04.12.2025", "dout": "", "price": 401.05, "vol": 2.5, "res": 0.0173, "status": "Открыта"}, {"cls": "Акции РФ", "asset": "СПб Биржа", "din": "11.12.2025", "dout": "", "price": 264.5, "vol": 3.0, "res": -0.2287, "status": "Открыта"}, {"cls": "Акции РФ", "asset": "СПб Биржа", "din": "26.12.2025", "dout": "", "price": 257.2, "vol": 2.0, "res": -0.2068, "status": "Открыта"}, {"cls": "Облигации РФ", "asset": "RU000A107L82", "din": "21.06.2024", "dout": "", "price": 96.0, "vol": 4.3, "res": 0.1545, "status": "Закрыта"}, {"cls": "Облигации РФ", "asset": "RU000A105GN3", "din": "11.05.2023", "dout": "", "price": 90.1, "vol": 10.0, "res": -0.188, "status": "Закрыта"}, {"cls": "Облигации РФ", "asset": "RU000A108JH3", "din": "19.06.2024", "dout": "", "price": 95.1, "vol": 1.55, "res": 0.0459, "status": "Закрыта"}, {"cls": "Облигации РФ", "asset": "RU000A105WH2", "din": "11.05.2023", "dout": "", "price": 83.31, "vol": 25.0, "res": 0.3529, "status": "Закрыта"}, {"cls": "Облигации РФ", "asset": "RU000A108JH3", "din": "19.06.2024", "dout": "", "price": 95.1, "vol": 1.55, "res": -0.0184, "status": "Закрыта"}, {"cls": "Облигации РФ", "asset": "RU000A105JH9", "din": "21.06.2024", "dout": "", "price": 88.65, "vol": 2.0, "res": -0.0791, "status": "Открыта"}, {"cls": "Облигации РФ", "asset": "RU000A105RZ4", "din": "21.06.2024", "dout": "", "price": 85.71, "vol": 2.1, "res": 0.0534, "status": "Открыта"}, {"cls": "Облигации РФ", "asset": "RU000A10A869", "din": "06.02.2025", "dout": "", "price": 113.64, "vol": 5.0, "res": -0.23, "status": "Открыта"}, {"cls": "Облигации РФ", "asset": "RU000A10A869", "din": "13.02.2025", "dout": "", "price": 112.7, "vol": 3.0, "res": -0.1779, "status": "Открыта"}, {"cls": "Облигации РФ", "asset": "RU000A10AUX8", "din": "19.03.2025", "dout": "", "price": 107.6, "vol": 5.5, "res": -0.1478, "status": "Открыта"}, {"cls": "Облигации РФ", "asset": "RU000A10CRC4", "din": "19.05.2026", "dout": "", "price": 97.825, "vol": 3.2, "res": -0.017, "status": "Открыта"}, {"cls": "Облигации РФ", "asset": "RU000A105A04", "din": "19.05.2026", "dout": "", "price": 89.2, "vol": 3.0, "res": -0.017, "status": "Открыта"}, {"cls": "Облигации РФ", "asset": "RU000A10D483", "din": "19.05.2026", "dout": "", "price": 99.26, "vol": 3.2, "res": -0.017, "status": "Открыта"}, {"cls": "Зарубежные", "asset": "Eargo", "din": "06.05.2022", "dout": "", "price": 2.41, "vol": 2.0, "res": -0.5187, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "Darling", "din": "29.09.2022", "dout": "", "price": 65.8, "vol": 2.5, "res": 0.1857, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "Netflix", "din": "25.07.2022", "dout": "", "price": 223.35, "vol": 1.25, "res": 0.4027, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "HubSpot", "din": "28.07.2022", "dout": "", "price": 283.6, "vol": 3.0, "res": 0.1072, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "Halliburton", "din": "20.12.2022", "dout": "", "price": 35.95, "vol": 4.0, "res": 0.1424, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "FedEx", "din": "28.12.2022", "dout": "", "price": 175.14, "vol": 5.0, "res": 0.102, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "Cheniere Energy", "din": "24.01.2023", "dout": "", "price": 152.79, "vol": 5.0, "res": -0.0444, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "Okta", "din": "10.01.2023", "dout": "", "price": 67.91, "vol": 2.5, "res": 0.0381, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "Okta", "din": "06.10.2022", "dout": "", "price": 58.82, "vol": 2.5, "res": 0.1986, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "Crocs", "din": "31.05.2023", "dout": "", "price": 112.27, "vol": 5.0, "res": -0.0532, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "JD", "din": "08.06.2023", "dout": "", "price": 37.62, "vol": 2.5, "res": -0.0534, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "Lyft", "din": "08.06.2023", "dout": "", "price": 10.4, "vol": 5.0, "res": 0.1452, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "Twilio", "din": "03.02.2023", "dout": "", "price": 64.0, "vol": 5.0, "res": -0.1227, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "VOO", "din": "16.02.2023", "dout": "", "price": 377.6, "vol": 9.0, "res": 0, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "Alteryx", "din": "05.12.2023", "dout": "", "price": 41.53, "vol": 4.0, "res": 0.1305, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "Apple", "din": "22.03.2023", "dout": "", "price": 160.1, "vol": 5.0, "res": 0.0653, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "Crocs", "din": "10.10.2024", "dout": "", "price": 102.0, "vol": 5.0, "res": 0.5098, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "SONY", "din": "10.01.2023", "dout": "", "price": 81.91, "vol": 2.5, "res": -0.0306, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "SONY", "din": "23.01.2023", "dout": "", "price": 88.57, "vol": 2.5, "res": -0.1035, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "Tesla", "din": "01.12.2022", "dout": "", "price": 196.25, "vol": 2.0, "res": 0.014, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "Tesla", "din": "22.03.2023", "dout": "", "price": 196.7, "vol": 2.5, "res": 0.0117, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "PayPal", "din": "15.09.2023", "dout": "", "price": 64.47, "vol": 5.0, "res": 0.1106, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "Salesforce", "din": "02.08.2023", "dout": "", "price": 222.63, "vol": 5.0, "res": 0.22, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "S", "din": "28.06.2024", "dout": "", "price": 21.14, "vol": 5.0, "res": 0.2346, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "IWM", "din": "05.12.2023", "dout": "", "price": 184.75, "vol": 10.4, "res": 0.203, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "IWM", "din": "16.07.2024", "dout": "", "price": 223.3, "vol": 5.0, "res": -0.0047, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "VOO", "din": "17.09.2024", "dout": "", "price": 520.1, "vol": 8.0, "res": 0.0406, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "GM", "din": "09.10.2024", "dout": "", "price": 47.888, "vol": 5.0, "res": 0.0598, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "Netflix", "din": "25.07.2022", "dout": "", "price": 223.35, "vol": 1.25, "res": 3.5579, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "Netflix", "din": "16.06.2023", "dout": "", "price": 441.23, "vol": 2.5, "res": 1.3072, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "VOO", "din": "24.01.2025", "dout": "", "price": 561.19, "vol": 45.0, "res": -0.0278, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "SQ (XYZ)", "din": "07.03.2024", "dout": "", "price": 77.46, "vol": 5.0, "res": -0.2978, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "Peabody Energy", "din": "27.04.2023", "dout": "", "price": 23.6, "vol": 5.0, "res": -0.414, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "Halliburton", "din": "31.05.2023", "dout": "", "price": 29.06, "vol": 5.0, "res": -0.2388, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "Baba", "din": "11.03.2025", "dout": "", "price": 136.98, "vol": 10.0, "res": 0.298, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "UNFI", "din": "13.08.2025", "dout": "", "price": 26.7, "vol": 5.0, "res": 0.3109, "status": "Закрыта"}, {"cls": "Зарубежные", "asset": "E-commodities", "din": "16.08.2023", "dout": "", "price": 1.17, "vol": 5.0, "res": -0.4188, "status": "Открыта"}, {"cls": "Зарубежные", "asset": "Li Auto", "din": "25.09.2024", "dout": "", "price": 24.11, "vol": 2.5, "res": -0.3127, "status": "Открыта"}, {"cls": "Зарубежные", "asset": "Petrochina", "din": "25.06.2025", "dout": "", "price": 6.7, "vol": 5.0, "res": 0.6403, "status": "Открыта"}, {"cls": "Зарубежные", "asset": "LNG", "din": "27.06.2025", "dout": "", "price": 241.15, "vol": 5.0, "res": 0.0118, "status": "Открыта"}, {"cls": "Зарубежные", "asset": "ZOOM", "din": "13.08.2025", "dout": "", "price": 86.7, "vol": 10.0, "res": 0.1379, "status": "Открыта"}, {"cls": "Крипта", "asset": "BTC/USD", "din": "23.07.2022", "dout": "01.10.2022", "price": 22209.5, "vol": 50.0, "res": -0.0651, "status": "Закрыта"}, {"cls": "Крипта", "asset": "BTC/USD", "din": "04.04.2023", "dout": "12.04.2023", "price": 27935.0, "vol": 50.0, "res": 0.0431, "status": "Закрыта"}, {"cls": "Крипта", "asset": "BTC/USD", "din": "19.06.2023", "dout": "15.07.2023", "price": 26421.8, "vol": 30.0, "res": 0.0422, "status": "Закрыта"}, {"cls": "Крипта", "asset": "ETH/USD", "din": "18.08.2023", "dout": "01.09.2023", "price": 1688.0, "vol": 50.0, "res": -0.0089, "status": "Закрыта"}, {"cls": "Крипта", "asset": "ETH/USD", "din": "02.10.2023", "dout": "11.01.2024", "price": 1732.25, "vol": 50.0, "res": 0.2522, "status": "Закрыта"}, {"cls": "Крипта", "asset": "BTC/USD", "din": "03.04.2024", "dout": "02.05.2024", "price": 66553.0, "vol": 30.0, "res": -0.0188, "status": "Закрыта"}, {"cls": "Крипта", "asset": "BTC/USD", "din": "06.04.2024", "dout": "02.05.2024", "price": 67990.0, "vol": 25.0, "res": -0.0206, "status": "Закрыта"}, {"cls": "Крипта", "asset": "TON/USD", "din": "21.05.2024", "dout": "14.06.2024", "price": 6.6415, "vol": 16.0, "res": 0.0322, "status": "Закрыта"}, {"cls": "Крипта", "asset": "TON/USD", "din": "21.05.2024", "dout": "14.06.2024", "price": 6.6685, "vol": 9.0, "res": 0.0177, "status": "Закрыта"}, {"cls": "Крипта", "asset": "TON/USD", "din": "23.07.2024", "dout": "30.07.2024", "price": 6.9248, "vol": 15.0, "res": -0.0063, "status": "Закрыта"}, {"cls": "Крипта", "asset": "ETH/USD", "din": "19.07.2024", "dout": "06.08.2024", "price": 3438.0, "vol": 12.5, "res": -0.0359, "status": "Закрыта"}, {"cls": "Крипта", "asset": "ETH/USD", "din": "19.07.2024", "dout": "08.10.2024", "price": 3438.0, "vol": 12.5, "res": -0.037, "status": "Закрыта"}, {"cls": "Крипта", "asset": "SOL/USD", "din": "01.08.2024", "dout": "24.12.2024", "price": 169.01, "vol": 25.0, "res": 0.0352, "status": "Закрыта"}, {"cls": "Крипта", "asset": "ETH/USD", "din": "20.01.2025", "dout": "01.08.2025", "price": 3430.0, "vol": 20.0, "res": 0.0124, "status": "Закрыта"}, {"cls": "Крипта", "asset": "ETH/USD", "din": "30.06.2025", "dout": "01.08.2025", "price": 2463.0, "vol": 12.0, "res": 0.0575, "status": "Закрыта"}, {"cls": "Крипта", "asset": "BTC/USD", "din": "06.02.2026", "dout": "01.03.2026", "price": 64638.4, "vol": 10.0, "res": 0.0034, "status": "Закрыта"}, {"cls": "Крипта", "asset": "ETH/USD", "din": "06.02.2026", "dout": "01.03.2026", "price": 1896.73, "vol": 10.0, "res": 0.0053, "status": "Закрыта"}, {"cls": "Валюта", "asset": "SIH2 (фьючерс на доллар)", "din": "25.02.2022", "dout": "", "price": 86500.0, "vol": 10.0, "res": 0.2197, "status": "Закрыта"}, {"cls": "Валюта", "asset": "SIM2", "din": "07.04.2022", "dout": "", "price": 79619.0, "vol": 10.0, "res": -0.209, "status": "Закрыта"}, {"cls": "Валюта", "asset": "SIM2", "din": "08.04.2022", "dout": "", "price": 74358.0, "vol": 5.0, "res": -0.1531, "status": "Закрыта"}, {"cls": "Валюта", "asset": "SiU2", "din": "03.06.2022", "dout": "", "price": 66370.0, "vol": 15.0, "res": -0.0872, "status": "Закрыта"}, {"cls": "Валюта", "asset": "SiZ2", "din": "09.09.2022", "dout": "", "price": 62494.0, "vol": 15.0, "res": -0.0261, "status": "Закрыта"}, {"cls": "Валюта", "asset": "CRZ2", "din": "03.10.2022", "dout": "", "price": 8.49, "vol": 8.0, "res": 0.0146, "status": "Закрыта"}, {"cls": "Валюта", "asset": "CNY/RUB", "din": "29.03.2022", "dout": "", "price": 13.625, "vol": 5.0, "res": -0.2206, "status": "Открыта"}, {"cls": "Валюта", "asset": "USD/RUB", "din": "24.05.2022", "dout": "", "price": 56.07666667, "vol": 15.0, "res": 0.2909, "status": "Открыта"}, {"cls": "Металлы", "asset": "GOLD", "din": "28.04.2022", "dout": "", "price": 1.143, "vol": 0.055, "res": -0.0001, "status": "Закрыта"}, {"cls": "Металлы", "asset": "SLVRUB_TOM", "din": "08.12.2025", "dout": "06.01.2026", "price": 143.09, "vol": 0.03, "res": 0.0001, "status": "Закрыта"}, {"cls": "Металлы", "asset": "GLDRUB_TOM", "din": "01.12.2023", "dout": "", "price": 5753.75, "vol": 0.05, "res": 0.0004, "status": "Открыта"}, {"cls": "Металлы", "asset": "GLDRUB_TOM", "din": "21.06.2024", "dout": "", "price": 6625.0, "vol": 0.04, "res": 0.0002, "status": "Открыта"}, {"cls": "Металлы", "asset": "GLDRUB_TOM", "din": "07.11.2024", "dout": "", "price": 8372.1, "vol": 0.045, "res": 0.0001, "status": "Открыта"}, {"cls": "Металлы", "asset": "GLDRUB_TOM", "din": "26.02.2025", "dout": "", "price": 8036.0, "vol": 0.02, "res": 0.0001, "status": "Открыта"}, {"cls": "Металлы", "asset": "GLDRUB_TOM", "din": "26.02.2025", "dout": "", "price": 8148.5, "vol": 0.02, "res": 0.0001, "status": "Открыта"}, {"cls": "Металлы", "asset": "GLD", "din": "11.08.2025", "dout": "", "price": 308.28, "vol": 0.2, "res": 0.0008, "status": "Открыта"}, {"cls": "Металлы", "asset": "GLDRUB_TOM", "din": "12.12.2025", "dout": "", "price": 10822.0, "vol": 0.01, "res": -0.0, "status": "Открыта"}], "divs": [{"year": 2024, "asset": "Татнефть", "date": "08.01.2024", "sum": 11782}, {"year": 2024, "asset": "Роснефть", "date": "10.01.2024", "sum": 11416}, {"year": 2024, "asset": "Позитив", "date": "18.04.2024", "sum": 2412}, {"year": 2024, "asset": "Акрон", "date": "16.05.2024", "sum": 2989}, {"year": 2024, "asset": "Позитив", "date": "23.05.2024", "sum": 2646}, {"year": 2024, "asset": "Татнефть", "date": "09.07.2024", "sum": 8432}, {"year": 2024, "asset": "Роснефть", "date": "09.07.2024", "sum": 10763}, {"year": 2024, "asset": "АФК Система", "date": "17.07.2024", "sum": 2252}, {"year": 2024, "asset": "Транснефть ап", "date": "18.07.2024", "sum": 20555}, {"year": 2024, "asset": "Татнефть", "date": "08.10.2024", "sum": 17610}, {"year": 2025, "asset": "Татнефть", "date": "08.01.2025", "sum": 8017}, {"year": 2025, "asset": "Роснефть", "date": "10.01.2025", "sum": 13530}, {"year": 2025, "asset": "Яндекс", "date": "25.04.2025", "sum": 2240}, {"year": 2025, "asset": "Т-Техно ао", "date": "16.05.2025", "sum": 2176}, {"year": 2025, "asset": "Россети Ленэнерго", "date": "03.07.2025", "sum": 15805}, {"year": 2025, "asset": "Х5", "date": "09.07.2025", "sum": 39528}, {"year": 2025, "asset": "Транснефть ап", "date": "17.07.2025", "sum": 34099}, {"year": 2025, "asset": "Т-Техно ао", "date": "17.07.2025", "sum": 2244}, {"year": 2025, "asset": "Сбер", "date": "18.07.2026", "sum": 30276}, {"year": 2025, "asset": "Роснефть", "date": "18.07.2027", "sum": 5446}, {"year": 2025, "asset": "Яндекс", "date": "29.09.2025", "sum": 2240}, {"year": 2025, "asset": "Т-Техно ао", "date": "06.10.2025", "sum": 2380}, {"year": 2025, "asset": "OZON", "date": "25.12.2025", "sum": 1723}, {"year": 2026, "asset": "Х5", "date": "06.01.2026", "sum": 22448}, {"year": 2026, "asset": "Т-Техно ао", "date": "08.01.2026", "sum": 2448}, {"year": 2026, "asset": "Роснефть", "date": "12.01.2026", "sum": 6427}, {"year": 2026, "asset": "Позитив", "date": "17.05.2026", "sum": 1544}, {"year": 2026, "asset": "Т-Техно ао", "date": "25.05.2026", "sum": 3060}], "coupons": [{"year": 2024, "asset": "Газпром капитал ЗО26-1-E EUR", "date": "21.03.2024", "sum": 25154}, {"year": 2024, "asset": "Борец Капитал ЗО-2026", "date": "17.03.2024", "sum": 11024}, {"year": 2024, "asset": "RU000A107L82", "date": "07.08.2024", "sum": 3747}, {"year": 2024, "asset": "RU000A105JH9", "date": "29.06.2024", "sum": 1286}, {"year": 2024, "asset": "Борец Капитал ЗО-2026", "date": "17.09.2024", "sum": 11668}, {"year": 2024, "asset": "RU000A108JH3", "date": "23.08.2024", "sum": 2310}, {"year": 2024, "asset": "RU000A107L82", "date": "08.11.2024", "sum": 4322}, {"year": 2025, "asset": "RU000A105JH9", "date": "10.01.2025", "sum": 1525}, {"year": 2025, "asset": "RU000A105RZ4", "date": "17.02.2025", "sum": 1423}, {"year": 2025, "asset": "Акрон БО-001Р-04", "date": "21.02.2025", "sum": 2343}, {"year": 2025, "asset": "RU000A105WH2", "date": "21.03.2025", "sum": 23116}, {"year": 2025, "asset": "Новатэк серия 001P-03 USD", "date": "14.04.2025", "sum": 1965}, {"year": 2025, "asset": "Новатэк серия 001P-03 USD", "date": "13.05.2025", "sum": 1869}, {"year": 2025, "asset": "Новатэк серия 001P-03 USD", "date": "16.06.2025", "sum": 1815}, {"year": 2025, "asset": "Акрон БО-001Р-04", "date": "23.05.2025", "sum": 2127}, {"year": 2025, "asset": "RU000A10A869", "date": "24.06.2025", "sum": 14973}, {"year": 2025, "asset": "RU000A105JH9", "date": "01.07.2025", "sum": 1177}, {"year": 2025, "asset": "Новатэк серия 001P-03 USD", "date": "11.08.2025", "sum": 1834}, {"year": 2025, "asset": "Акрон БО-001Р-04", "date": "22.08.2025", "sum": 2155}, {"year": 2025, "asset": "Новатэк серия 001P-03 USD", "date": "10.09.2025", "sum": 1902}, {"year": 2025, "asset": "Новатэк серия 001P-03 USD", "date": "10.10.2025", "sum": 1884}, {"year": 2025, "asset": "Акрон БО-001Р-04", "date": "21.11.2025", "sum": 2179}, {"year": 2025, "asset": "Новатэк серия 001P-03 USD", "date": "10.11.2025", "sum": 1880}, {"year": 2025, "asset": "Акрон БО-001Р-04", "date": "21.11.2025", "sum": 2179}, {"year": 2025, "asset": "Новатэк серия 001P-03 USD", "date": "09.12.2025", "sum": 1758}, {"year": 2025, "asset": "РФ ЗО 28Д", "date": "24.12.2025", "sum": 15029}, {"year": 2025, "asset": "RU000A105JH9", "date": "29.12.2025", "sum": 1165}, {"year": 2026, "asset": "RU000A105WH2", "date": "24.03.2026", "sum": 24322}]};
+const money = n => Math.round(n).toLocaleString('ru-RU') + ' ₽';
+const pct = n => (n>=0?'+':'') + (n*100).toLocaleString('ru-RU',{maximumFractionDigits:1}) + '%';
+const cls = n => n>=0?'pos':'neg';
+const pdate = s => { if(!s) return new Date(0); const p=s.split('.'); let y=p[2]||'1970'; if(y.length===2) y='20'+y; return new Date(+y,(+p[1])-1,+p[0]); };
+
+// banner + header + KPI
+const pp = n => (n>=0?'+':'')+(n*100).toLocaleString('ru-RU',{maximumFractionDigits:1})+' п.п.';
+document.getElementById('banner').textContent = DATA.banner || '';
+document.getElementById('hdrTotal').textContent = money(DATA.total);
+const k = DATA.kpi;
+document.getElementById('kpis').innerHTML = `
+  <div class="card"><div class="lbl">Результат с начала года (2026)</div><div class="val ${cls(k.ytd2026)}">${pct(k.ytd2026)}</div></div>
+  <div class="card"><div class="lbl">Результат за 2025</div><div class="val ${cls(k.y2025)}">${pct(k.y2025)}</div></div>
+  <div class="card"><div class="lbl">Прибыль с 2024</div><div class="val pos">+${money(k.profit2024)}</div></div>
+  <div class="card"><div class="lbl">vs Индекс Мосбиржи (с 2024)</div><div class="val sm ${cls(k.vsindex)}">${pp(k.vsindex)}</div></div>`;
+
+// holdings
+function fillHoldings(id, rows){
+  const max = Math.max(...rows.map(r=>r[1]));
+  document.querySelector('#'+id+' tbody').innerHTML = rows.map(([n,v])=>
+    `<tr><td>${n}</td><td>${money(v)}</td><td>${(v/DATA.total*100).toFixed(1)}%</td>
+     <td><div class="bar"><span data-w="${(v/max*100).toFixed(0)}"></span></div></td></tr>`).join('');
+}
+fillHoldings('stocksTbl', DATA.stocks);
+fillHoldings('bondsTbl', DATA.bonds);
+fillHoldings('otherTbl', DATA.other);
+document.getElementById('periodsTbl').querySelector('tbody').innerHTML = DATA.periods.map(([p,a,b])=>
+  `<tr><td>${p}</td><td class="${cls(a)}">${pct(a)}</td><td class="${cls(b)}">${pct(b)}</td></tr>`).join('');
+
+document.getElementById('legend').innerHTML = DATA.classes.map(c=>
+  `<div><span class="dot" style="background:${c[2]}"></span>${c[0]} · ${(c[1]/DATA.total*100).toFixed(1)}%</div>`).join('');
+
+function animateBars(scope){ scope.querySelectorAll('.bar>span').forEach(s=>{ if(s.dataset.w) s.style.width=s.dataset.w+'%'; }); }
+requestAnimationFrame(()=>animateBars(document));
+
+// donut (с отступами, чтобы сегмент не обрезался при наведении)
+new Chart(document.getElementById('donut'),{
+  type:'doughnut',
+  data:{labels:DATA.classes.map(c=>c[0]),datasets:[{data:DATA.classes.map(c=>c[1]),
+    backgroundColor:DATA.classes.map(c=>c[2]),borderColor:'#141d2e',borderWidth:2,hoverOffset:14,hoverBorderColor:'#fff'}]},
+  options:{cutout:'62%',maintainAspectRatio:false,layout:{padding:22},animation:{animateScale:true,duration:900},
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>` ${c.label}: ${money(c.raw)} (${(c.raw/DATA.total*100).toFixed(1)}%)`}}}}
+});
+
+// line: доходность с 2024, % (обе линии) — индекс полной доходности дневной, портфель интерполирован между точками
+const L = DATA.line;
+const sp = v => (v>=0?'+':'')+(+v).toFixed(1)+'%';
+new Chart(document.getElementById('lineChart'),{
+  type:'line',
+  data:{labels:L.labels,datasets:[
+    {label:'Портфель',data:L.portfolio,borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.12)',fill:true,tension:.25,pointRadius:0,pointHoverRadius:5,borderWidth:2,spanGaps:true},
+    {label:'Индекс полной доходности',data:L.index,borderColor:'#60a5fa',fill:false,tension:.25,pointRadius:0,pointHoverRadius:5,borderWidth:2}]},
+  options:{interaction:{mode:'index',intersect:false},
+    plugins:{legend:{labels:{color:'#8a98b5'}},
+      tooltip:{backgroundColor:'#0b1220',borderColor:'#26324d',borderWidth:1,padding:10,
+        callbacks:{label:c=>c.raw==null?null:` ${c.dataset.label}: ${sp(c.raw)}`}}},
+    scales:{x:{ticks:{color:'#8a98b5',maxTicksLimit:8},grid:{color:'#1b2740'}},
+            y:{ticks:{color:'#8a98b5',callback:v=>v+'%'},grid:{color:'#1b2740'}}}}
+});
+
+// trades: две подтаблицы, новые сверху
+function rowTrade(t, withExit){
+  const res = t.res==null?'—':`<span class="${cls(t.res)}">${pct(t.res)}</span>`;
+  const price = t.price==null?'—':t.price.toLocaleString('ru-RU');
+  const vol = t.vol==null?'—':t.vol;
+  return `<tr><td>${t.cls}</td><td>${t.asset}</td><td>${t.din}</td>${withExit?`<td>${t.dout||'—'}</td>`:''}<td>${price}</td><td>${vol}</td><td>${res}</td></tr>`;
+}
+function renderTrades(filter){
+  const f = t => filter==='Все'||t.cls===filter;
+  const open = DATA.trades.filter(t=>t.status==='Открыта'&&f(t)).sort((a,b)=>pdate(b.din)-pdate(a.din));
+  const closed = DATA.trades.filter(t=>t.status==='Закрыта'&&f(t)).sort((a,b)=>pdate(b.dout||b.din)-pdate(a.dout||a.din));
+  document.querySelector('#openTbl tbody').innerHTML = open.map(t=>rowTrade(t,false)).join('');
+  document.querySelector('#closedTbl tbody').innerHTML = closed.map(t=>rowTrade(t,true)).join('');
+  document.getElementById('openCnt').textContent = '· '+open.length;
+  document.getElementById('closedCnt').textContent = '· '+closed.length;
+}
+const classesList = ['Все', ...new Set(DATA.trades.map(t=>t.cls))];
+document.getElementById('tradeFilters').innerHTML = classesList.map((c,i)=>
+  `<button class="${i===0?'active':''}" data-f="${c}">${c}</button>`).join('');
+document.getElementById('tradeFilters').addEventListener('click',e=>{
+  if(e.target.tagName!=='BUTTON')return;
+  document.querySelectorAll('#tradeFilters button').forEach(b=>b.classList.remove('active'));
+  e.target.classList.add('active'); renderTrades(e.target.dataset.f);
+});
+renderTrades('Все');
+
+// dividends & coupons: новые сверху
+const sumD = DATA.divs.reduce((a,d)=>a+d.sum,0), sumC = DATA.coupons.reduce((a,c)=>a+c.sum,0);
+document.getElementById('divCards').innerHTML = `
+  <div class="card"><div class="lbl">Дивиденды (всего)</div><div class="val pos">+${money(sumD)}</div></div>
+  <div class="card"><div class="lbl">Купоны (всего)</div><div class="val pos">+${money(sumC)}</div></div>
+  <div class="card"><div class="lbl">Итого выплат</div><div class="val pos">+${money(sumD+sumC)}</div></div>`;
+const divsSorted = [...DATA.divs].sort((a,b)=>pdate(b.date)-pdate(a.date));
+const cpnSorted  = [...DATA.coupons].sort((a,b)=>pdate(b.date)-pdate(a.date));
+document.querySelector('#divTbl tbody').innerHTML = divsSorted.map(d=>
+  `<tr><td>${d.date}</td><td>${d.asset}</td><td>${d.year}</td><td class="pos">+${money(d.sum)}</td></tr>`).join('');
+document.querySelector('#cpnTbl tbody').innerHTML = cpnSorted.map(c=>
+  `<tr><td>${c.date}</td><td>${c.asset}</td><td>${c.year}</td><td class="pos">+${money(c.sum)}</td></tr>`).join('');
+
+// пополнения
+const contrib = (DATA.contrib||[]).slice().sort((a,b)=>pdate(b.date)-pdate(a.date));
+const totIn = contrib.filter(c=>c.sum>0).reduce((a,c)=>a+c.sum,0);
+const totOut = contrib.filter(c=>c.sum<0).reduce((a,c)=>a+c.sum,0);
+document.getElementById('contribCards').innerHTML = `
+  <div class="card"><div class="lbl">Всего внесено</div><div class="val pos">+${money(totIn)}</div></div>
+  <div class="card"><div class="lbl">Всего выведено</div><div class="val ${totOut<0?'neg':'muted'}">${money(totOut)}</div></div>
+  <div class="card"><div class="lbl">Чистый ввод капитала</div><div class="val">${money(totIn+totOut)}</div></div>`;
+document.querySelector('#contribTbl tbody').innerHTML = contrib.map(c=>
+  `<tr><td>${c.date}</td><td>${c.type}</td><td class="${c.sum>=0?'pos':'neg'}">${c.sum>=0?'+':''}${money(c.sum)}</td></tr>`).join('');
+
+// tabs
+document.querySelector('.tabs').addEventListener('click',e=>{
+  if(e.target.tagName!=='BUTTON')return;
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  e.target.classList.add('active');
+  const pg=document.getElementById(e.target.dataset.tab); pg.classList.add('active'); animateBars(pg);
+});
+</script>
+</body>
+</html>
